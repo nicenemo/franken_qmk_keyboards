@@ -1,286 +1,205 @@
 #include QMK_KEYBOARD_H
-#include <stdio.h> // Explicitly include for strict snprintf bounds checking
-#include <string.h>
 
-// ==========================================================================
-// 1. Centralized Modifier String Definitions (Allocated Once)
-// ==========================================================================
-#define STR_NO_MODS         "NO MODS"
-#define STR_L_HYPER         "L-HYPER"
-#define STR_L_MEH           "L-MEH"
-#define STR_BOTH_SHIFTS     "BOTH SHIFTS"
-#define STR_BOTH_CONTROLS   "BOTH CONTROLS"
-#define STR_BOTH_ALTS       "BOTH ALTS"
-#define STR_BOTH_GUIS       "BOTH GUIS"
-#define STR_L_SHIFT         "L-SHIFT"
-#define STR_R_SHIFT         "R-SHIFT"
-#define STR_L_CTRL          "L-CTRL"
-#define STR_R_CTRL          "R-CTRL"
-#define STR_L_ALT           "L-ALT"
-#define STR_R_ALT           "R-ALT"
-#define STR_L_GUI           "L-GUI"
-#define STR_R_GUI           "R-GUI"
-
-// ==========================================================================
-// 2. Centralized OLED Layer Name Definitions (Allocated Once)
-// ==========================================================================
-#define STR_LNAME_BASE       "BASE"
-#define STR_LNAME_ALT_BASE   "ALT-BASE"
-#define STR_LNAME_RGB_HW     "RGB-HW"
-#define STR_LNAME_SYM_CHRD   "SYM-CHRD"
-#define STR_LNAME_BRACKETS   "BRACKETS"
-#define STR_LNAME_NUMPAD     "NUMPAD"
-#define STR_LNAME_NAV_EDIT   "NAV-EDIT"
-#define STR_LNAME_FN_LOW     "FN-LOW"
-#define STR_LNAME_FN_HIGH    "FN-HIGH"
-#define STR_LNAME_MEDIA      "MEDIA"
-#define STR_LNAME_MOUSE      "MOUSE"
-#define STR_LNAME_MEH_LOW    "MEH-LOW"
-#define STR_LNAME_MEH_HIGH   "MEH-HIGH"
-#define STR_LNAME_HYPR_LOW   "HYPR-LOW"
-#define STR_LNAME_HYPR_HI    "HYPR-HI"
-#define STR_LNAME_SYSTEM     "SYSTEM"
-
-// ==========================================================================
-// 3. Color Defs: Baseline Layers & Explicit 8-Color Spectrum Defines
-// ==========================================================================
-#define RGB_RUBY_RED        255,   0,   0  // Layer 0  (BASE)
-#define RGB_ELECTRIC_LIME     0, 255,   0  // Layer 1  (ALT-BASE)
-#define RGB_TRUE_BLUE         0,   0, 255  // Layer 2  (RGB-HW)
-#define RGB_CYBER_YELLOW    255, 255,   0  // Layer 3  (SYM-CHRD)
-#define RGB_DEEP_MAGENTA    255,   0, 255  // Layer 4  (BRACKETS)
-#define RGB_HYPER_CYAN        0, 255, 255  // Layer 5  (NUMPAD)
-#define RGB_SAFETY_ORANGE   255,  85,   0  // Layer 6  (NAV-EDIT)
-#define RGB_TOXIC_GREEN      85, 255,   0  // Layer 7  (FN-LOW)
-#define RGB_NEON_PURPLE     119,   0, 255  // Layer 8  (FN-HIGH)
-#define RGB_HOT_PINK        255,   0, 127  // Layer 9  (MEDIA)
-#define RGB_MINT_ICE          0, 255, 127  // Layer 10 (MOUSE)
-#define RGB_SKY_BLUE          0, 127, 255  // Layer 11 (MEH-LOW)
-#define RGB_PALE_GOLD       255, 170,   0  // Layer 12 (MEH-HIGH)
-#define RGB_WILD_ORCHID     170,   0, 255  // Layer 13 (HYPR-LOW)
-#define RGB_PURE_WHITE      255, 255, 255  // Layer 14 (HYPR-HI)
-#define RGB_WARM_CORAL      255,  85,  85  // Layer 15 (SYSTEM)
-
-// Dedicated 8-Spectrum Color Definitions for Modifiers
-#define RGB_BLAZE_ORANGE    255,  60,   0  // Left Ctrl  (LED 0)
-#define RGB_HOT_MAGENTA     255,   0, 128  // Left Shift (LED 1)
-#define RGB_NEON_LIME         0, 255,  60  // Left Alt   (LED 2)
-#define RGB_ELECTRIC_BLUE     0, 160, 255  // Left GUI   (LED 3)
-#define RGB_DEEP_VIOLET     170,   0, 255  // Right GUI  (LED 4)
-#define RGB_CYBER_YELLOW_M  255, 230,   0  // Right Alt  (LED 5)
-#define RGB_VIVID_CYAN        0, 255, 210  // Right Shift (LED 6)
-#define RGB_CRIMSON_RED     255,   0,   0  // Right Ctrl (LED 7)
+// Modular Component Headers
+#include "strings_config.h"
+#include "layers_config.h"
+#include "colors_config.h"
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     return true;
 }
 
 // ==========================================================================
-// 4. Dynamic Text State Engine (Calculates OLED Text Strings Natively)
+// 1. Dynamic Text State Engine (Onveranderd)
 // ==========================================================================
-static void evaluate_modifier_text(char *buffer, size_t buffer_size) {
+static const char* evaluate_modifier_text(void) {
     uint8_t mods = get_mods();
 #ifdef ONE_SHOT_ENABLE
     mods |= get_oneshot_mods();
 #endif
 
-    // GUARD CLAUSE: Immediately exit if zero modifiers are active
-    if (mods == 0) {
-        snprintf(buffer, buffer_size, "%s", STR_NO_MODS);
-        return;
-    }
+    if (mods == 0) return PSTR(STR_NO_MODS);
 
-    // Direct Switch matching for distinct bitmask states using compliant QMK keycode tags
-    switch (mods) {
-        // --- Priority Aliases (Left Chords) ---
-        case MOD_BIT(KC_LCTL) | MOD_BIT(KC_LSFT) | MOD_BIT(KC_LALT) | MOD_BIT(KC_LGUI):
-            snprintf(buffer, buffer_size, "%s", STR_L_HYPER); return;
-        case MOD_BIT(KC_LCTL) | MOD_BIT(KC_LSFT) | MOD_BIT(KC_LALT):
-            snprintf(buffer, buffer_size, "%s", STR_L_MEH); return;
+    if ((mods & MOD_BIT(KC_LSFT)) && (mods & MOD_BIT(KC_RSFT))) return PSTR(STR_BOTH_SHIFTS);
+    if ((mods & MOD_BIT(KC_LCTL)) && (mods & MOD_BIT(KC_RCTL))) return PSTR(STR_BOTH_CONTROLS);
+    if ((mods & MOD_BIT(KC_LALT)) && (mods & MOD_BIT(KC_RALT))) return PSTR(STR_BOTH_ALTS);
+    if ((mods & MOD_BIT(KC_LGUI)) && (mods & MOD_BIT(KC_RGUI))) return PSTR(STR_BOTH_GUIS);
 
-        // --- Mirror Matches ---
-        case MOD_BIT(KC_LSFT) | MOD_BIT(KC_RSFT): snprintf(buffer, buffer_size, "%s", STR_BOTH_SHIFTS); return;
-        case MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL): snprintf(buffer, buffer_size, "%s", STR_BOTH_CONTROLS); return;
-        case MOD_BIT(KC_LALT) | MOD_BIT(KC_RALT): snprintf(buffer, buffer_size, "%s", STR_BOTH_ALTS); return;
-        case MOD_BIT(KC_LGUI) | MOD_BIT(KC_RGUI): snprintf(buffer, buffer_size, "%s", STR_BOTH_GUIS); return;
+    uint8_t left_mask = (MOD_BIT(KC_LCTL) | MOD_BIT(KC_LSFT) | MOD_BIT(KC_LALT) | MOD_BIT(KC_LGUI));
+    if ((mods & left_mask) == left_mask) return PSTR(STR_L_HYPER);
 
-        // --- Monolithic Singles ---
-        case MOD_BIT(KC_LSFT): snprintf(buffer, buffer_size, "%s", STR_L_SHIFT); return;
-        case MOD_BIT(KC_RSFT): snprintf(buffer, buffer_size, "%s", STR_R_SHIFT); return;
-        case MOD_BIT(KC_LCTL): snprintf(buffer, buffer_size, "%s", STR_L_CTRL);  return;
-        case MOD_BIT(KC_RCTL): snprintf(buffer, buffer_size, "%s", STR_R_CTRL);  return;
-        case MOD_BIT(KC_LALT): snprintf(buffer, buffer_size, "%s", STR_L_ALT);   return;
-        case MOD_BIT(KC_RALT): snprintf(buffer, buffer_size, "%s", STR_R_ALT);   return;
-        case MOD_BIT(KC_LGUI): snprintf(buffer, buffer_size, "%s", STR_L_GUI);   return;
-        case MOD_BIT(KC_RGUI): snprintf(buffer, buffer_size, "%s", STR_R_GUI);   return;
+    uint8_t meh_mask = (MOD_BIT(KC_LCTL) | MOD_BIT(KC_LSFT) | MOD_BIT(KC_LALT));
+    if ((mods & meh_mask) == meh_mask) return PSTR(STR_L_MEH);
 
-        // --- Fallback Dynamic String Builder for arbitrary combinations ---
-        default: {
-            size_t offset = 0;
-            buffer[0] = '\0';
+    if (mods & MOD_MASK_SHIFT) return (mods & MOD_BIT(KC_RSFT)) ? PSTR(STR_R_SHIFT) : PSTR(STR_L_SHIFT);
+    if (mods & MOD_MASK_CTRL)  return (mods & MOD_BIT(KC_RCTL)) ? PSTR(STR_R_CTRL) : PSTR(STR_L_CTRL);
+    if (mods & MOD_MASK_ALT)   return (mods & MOD_BIT(KC_RALT)) ? PSTR(STR_R_ALT) : PSTR(STR_L_ALT);
+    if (mods & MOD_MASK_GUI)   return (mods & MOD_BIT(KC_RGUI)) ? PSTR(STR_R_GUI) : PSTR(STR_L_GUI);
 
-            for (uint8_t i = 0; i < 8; i++) {
-                if (mods & (1 << i)) {
-                    const char *mod_str = "";
-                    switch (1 << i) {
-                        case MOD_BIT(KC_LCTL): mod_str = "LC "; break;
-                        case MOD_BIT(KC_LSFT): mod_str = "LS "; break;
-                        case MOD_BIT(KC_LALT): mod_str = "LA "; break;
-                        case MOD_BIT(KC_LGUI): mod_str = "LG "; break;
-                        case MOD_BIT(KC_RCTL): mod_str = "RC "; break;
-                        case MOD_BIT(KC_RSFT): mod_str = "RS "; break;
-                        case MOD_BIT(KC_RALT): mod_str = "RA "; break;
-                        case MOD_BIT(KC_RGUI): mod_str = "RG "; break;
-                    }
-
-                    int written = snprintf(buffer + offset, buffer_size - offset, "%s", mod_str);
-
-                    if (written > 0 && (size_t)written < buffer_size - offset) {
-                        offset += written;
-                    } else {
-                        break;
-                    }
-                }
-            }
-
-            if (offset > 0 && buffer[offset - 1] == ' ') {
-                buffer[offset - 1] = '\0';
-            }
-            break;
-        }
-    }
+    return PSTR("MULTIPLE");
 }
 
 // ==========================================================================
-// 5. Dual-Line OLED Screen Update Logic (Asymmetric Master/Slave Telemetry)
+// 2. Dual-Line OLED Update Logic (Onveranderd)
 // ==========================================================================
 #ifdef OLED_ENABLE
 bool oled_task_user(void) {
     if (!is_keyboard_master()) {
-        oled_write_ln(PSTR("UNICORNE SLAVE"), false);
+        oled_write_ln(PSTR(STR_DEV_SECONDARY), false);
         return false;
     }
 
-    static const char *layer_names[] = {
-        STR_LNAME_BASE,     STR_LNAME_ALT_BASE, STR_LNAME_RGB_HW,   STR_LNAME_SYM_CHRD,
-        STR_LNAME_BRACKETS, STR_LNAME_NUMPAD,   STR_LNAME_NAV_EDIT, STR_LNAME_FN_LOW,
-        STR_LNAME_FN_HIGH,  STR_LNAME_MEDIA,    STR_LNAME_MOUSE,    STR_LNAME_MEH_LOW,
-        STR_LNAME_MEH_HIGH, STR_LNAME_HYPR_LOW, STR_LNAME_HYPR_HI,  STR_LNAME_SYSTEM
+    static const char *const layer_names[] PROGMEM = {
+        PSTR(STR_LNAME_BASE),     PSTR(STR_LNAME_ALT_BASE), PSTR(STR_LNAME_RGB_HW),   PSTR(STR_LNAME_SYM_CHRD),
+        PSTR(STR_LNAME_BRACKETS), PSTR(STR_LNAME_NUMPAD),   PSTR(STR_LNAME_NAV_EDIT), PSTR(STR_LNAME_FN_LOW),
+        PSTR(STR_LNAME_FN_HIGH),  PSTR(STR_LNAME_MEDIA),    PSTR(STR_LNAME_MOUSE),    PSTR(STR_LNAME_MEH_LOW),
+        PSTR(STR_LNAME_MEH_HIGH), PSTR(STR_LNAME_HYPR_LOW), PSTR(STR_LNAME_HYPR_HI),  PSTR(STR_LNAME_SYSTEM)
     };
 
-    oled_write_ln(PSTR("Unicorne Master"), false);
+    oled_write_ln(PSTR(STR_DEV_PRIMARY), false);
 
     uint8_t current_layer = get_highest_layer(layer_state);
-    char display_buffer[17];
+    oled_write(PSTR("L"), false);
+    oled_write(get_u8_str(current_layer, ' '), false);
+    oled_write(PSTR(": "), false);
 
     if (current_layer < 16) {
-        snprintf(display_buffer, sizeof(display_buffer), "L%d: %s", current_layer, layer_names[current_layer]);
+        oled_write_ln((const char *)pgm_read_ptr(&layer_names[current_layer]), false);
     } else {
-        snprintf(display_buffer, sizeof(display_buffer), "Layer: %d", current_layer);
+        oled_write_ln(PSTR("UNKNOWN"), false);
     }
-    oled_write_ln(display_buffer, false);
 
-    char live_mod_name[17];
-    evaluate_modifier_text(live_mod_name, sizeof(live_mod_name));
-
-    char mod_buffer[17];
-    snprintf(mod_buffer, sizeof(mod_buffer), "> %s", live_mod_name);
-    oled_write_ln(mod_buffer, false);
+    oled_write(PSTR("> "), false);
+    oled_write_ln(evaluate_modifier_text(), false);
 
     return false;
 }
 #endif
 
 // ==========================================================================
-// 6. 1-to-1 Dedicated Modifier Underglow Engine (Bitmask Switch Routing)
+// 3. Conditional Underglow Logic (6 LEDs per side - Black by Default)
 // ==========================================================================
 #ifdef RGB_MATRIX_ENABLE
 
-#define ASSIGN_RGB(r_var, g_var, b_var, rgb_macro) do { \
-    uint8_t _c[] = {rgb_macro}; \
-    r_var = _c[0]; g_var = _c[1]; b_var = _c[2]; \
-} while(0)
+static inline void assign_rgb_to_array(uint8_t target[3], uint8_t r, uint8_t g, uint8_t b) {
+    target[0] = r;
+    target[1] = g;
+    target[2] = b;
+}
 
-#define ASSIGN_RGB_ARR(arr, rgb_macro) do { \
-    uint8_t _c[] = {rgb_macro}; \
-    arr[0] = _c[0]; arr[1] = _c[1]; arr[2] = _c[2]; \
-} while(0)
-
-bool rgb_matrix_indicators_user(void) {
-    uint8_t mods = get_mods();
+bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
+    uint8_t current_layer = get_highest_layer(layer_state);
+    uint8_t mods          = get_mods();
 #ifdef ONE_SHOT_ENABLE
     mods |= get_oneshot_mods();
 #endif
 
-    uint8_t layer_r = 0, layer_g = 0, layer_b = 0;
-    uint8_t current_layer = get_highest_layer(layer_state);
+    // Geforceerde hardware-wissing van de per-key matrix om lekken tegen te gaan
+    rgb_matrix_set_color_all(0, 0, 0);
 
-    switch (current_layer) {
-        case 0:  ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_RUBY_RED);        break;
-        case 1:  ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_ELECTRIC_LIME);   break;
-        case 2:  ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_TRUE_BLUE);       break;
-        case 3:  ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_CYBER_YELLOW);    break;
-        case 4:  ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_DEEP_MAGENTA);    break;
-        case 5:  ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_HYPER_CYAN);     break;
-        case 6:  ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_SAFETY_ORANGE);   break;
-        case 7:  ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_TOXIC_GREEN);    break;
-        case 8:  ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_NEON_PURPLE);    break;
-        case 9:  ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_HOT_PINK);       break;
-        case 10: ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_MINT_ICE);       break;
-        case 11: ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_SKY_BLUE);       break;
-        case 12: ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_PALE_GOLD);      break;
-        case 13: ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_WILD_ORCHID);    break;
-        case 14: ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_PURE_WHITE);     break;
-        case 15: ASSIGN_RGB(layer_r, layer_g, layer_b, RGB_WARM_CORAL);     break;
-        default: return true;
-    }
+    // Lokale buffer voor uitsluitend de 6 underglow-leds van de actieve helft (standaard uit/zwart)
+    uint8_t led_colors[6][3] = {{0, 0, 0}};
+    bool render_underglow = false;
 
-    if (mods == 0) {
-        for (uint8_t i = 0; i < 8; i++) {
-            rgb_matrix_set_color(i, layer_r, layer_g, layer_b);
+    // A. LAAG INDICATIE (Alleen actief vanaf L2 of hoger)
+    if (current_layer >= 2) {
+        render_underglow = true;
+        uint8_t bg_r = 0, bg_g = 0, bg_b = 0;
+        switch (current_layer) {
+            case 2:  ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_TRUE_BLUE);       break; // Navigatie
+            case 3:  ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_CYBER_YELLOW);    break; // Numpad
+            case 4:  ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_DEEP_MAGENTA);    break; // Symbolen
+            case 5:  ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_HYPER_CYAN);     break;
+            case 6:  ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_SAFETY_ORANGE);   break;
+            case 7:  ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_TOXIC_GREEN);    break;
+            case 8:  ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_NEON_PURPLE);    break;
+            case 9:  ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_HOT_PINK);       break;
+            case 10: ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_MINT_ICE);       break;
+            case 11: ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_SKY_BLUE);       break;
+            case 12: ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_PALE_GOLD);      break;
+            case 13: ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_WILD_ORCHID);    break;
+            case 14: ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_PURE_WHITE);     break;
+            case 15: ASSIGN_RGB(bg_r, bg_g, bg_b, RGB_WARM_CORAL);     break; // Systeem
         }
-        return false;
+        for (uint8_t i = 0; i < 6; i++) {
+            assign_rgb_to_array(led_colors[i], bg_r, bg_g, bg_b);
+        }
     }
 
-    uint8_t led_colors[8][3];
-    for (uint8_t i = 0; i < 8; i++) {
-        led_colors[i][0] = layer_r;
-        led_colors[i][1] = layer_g;
-        led_colors[i][2] = layer_b;
-    }
+    // B. MODIFIER EN COMBINATIE LOGICA
+    if (mods != 0) {
+        render_underglow = true;
 
-    uint8_t left_hand_mods = mods & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_LSFT) | MOD_BIT(KC_LALT) | MOD_BIT(KC_LGUI));
+        if (is_keyboard_left()) {
+            uint8_t l_mods = mods & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_LSFT) | MOD_BIT(KC_LALT) | MOD_BIT(KC_LGUI));
+            uint8_t full_left_mask = (MOD_BIT(KC_LCTL) | MOD_BIT(KC_LSFT) | MOD_BIT(KC_LALT) | MOD_BIT(KC_LGUI));
 
-    switch (left_hand_mods) {
-        case MOD_BIT(KC_LCTL) | MOD_BIT(KC_LSFT) | MOD_BIT(KC_LALT) | MOD_BIT(KC_LGUI):
-        case MOD_BIT(KC_LCTL) | MOD_BIT(KC_LSFT) | MOD_BIT(KC_LALT):
-            for (uint8_t i = 0; i < 4; i++) {
-                led_colors[i][0] = 0; led_colors[i][1] = 160; led_colors[i][2] = 255;
+            // Chords / Combinaties op links
+            if ((l_mods & MOD_BIT(KC_LCTL)) && (l_mods & MOD_BIT(KC_LSFT))) {
+                // Ctrl + Shift Combo -> Gesplitste zones
+                assign_rgb_to_array(led_colors[0], 255, 128, 0); assign_rgb_to_array(led_colors[1], 255, 128, 0); assign_rgb_to_array(led_colors[2], 255, 128, 0); // Ctrl (Oranje)
+                assign_rgb_to_array(led_colors[3], 255, 0, 255); assign_rgb_to_array(led_colors[4], 255, 0, 255); assign_rgb_to_array(led_colors[5], 255, 0, 255); // Shift (Magenta)
             }
-            break;
-        default:
-            for (uint8_t i = 0; i < 4; i++) {
-                switch (mods & (1 << i)) {
-                    case MOD_BIT(KC_LCTL): ASSIGN_RGB_ARR(led_colors[0], RGB_BLAZE_ORANGE); break;
-                    case MOD_BIT(KC_LSFT): ASSIGN_RGB_ARR(led_colors[1], RGB_HOT_MAGENTA);  break;
-                    case MOD_BIT(KC_LALT): ASSIGN_RGB_ARR(led_colors[2], RGB_NEON_LIME);    break;
-                    case MOD_BIT(KC_LGUI): ASSIGN_RGB_ARR(led_colors[3], RGB_ELECTRIC_BLUE); break;
+            else if ((l_mods & MOD_BIT(KC_LALT)) && (l_mods & MOD_BIT(KC_LGUI))) {
+                // Alt + GUI Combo
+                assign_rgb_to_array(led_colors[0], 0, 255, 255); assign_rgb_to_array(led_colors[1], 0, 255, 255); assign_rgb_to_array(led_colors[2], 0, 255, 255); // GUI (Cyan)
+                assign_rgb_to_array(led_colors[3], 0, 255, 0);   assign_rgb_to_array(led_colors[4], 0, 255, 0);   assign_rgb_to_array(led_colors[5], 0, 255, 0);   // Alt (Lime)
+            }
+            else if (l_mods == full_left_mask) {
+                // Hyper (Alle linker mods) -> Volledig Wit
+                for(uint8_t i = 0; i < 6; i++) assign_rgb_to_array(led_colors[i], 255, 255, 255);
+            }
+            // Enkele Modifiers op links
+            else {
+                if (mods & MOD_BIT(KC_LGUI)) { // GUI -> Buitenzone Cyan
+                    assign_rgb_to_array(led_colors[0], 0, 255, 255); assign_rgb_to_array(led_colors[1], 0, 255, 255); assign_rgb_to_array(led_colors[2], 0, 255, 255);
+                }
+                if (mods & MOD_BIT(KC_LALT)) { // Alt -> Binnenzone Lime
+                    assign_rgb_to_array(led_colors[3], 0, 255, 0);   assign_rgb_to_array(led_colors[4], 0, 255, 0);   assign_rgb_to_array(led_colors[5], 0, 255, 0);
+                }
+                if (mods & MOD_BIT(KC_LSFT)) { // Shift -> Alles Magenta
+                    for(uint8_t i = 0; i < 6; i++) assign_rgb_to_array(led_colors[i], 255, 0, 255);
+                }
+                if (mods & MOD_BIT(KC_LCTL)) { // Ctrl -> Alles Oranje
+                    for(uint8_t i = 0; i < 6; i++) assign_rgb_to_array(led_colors[i], 255, 128, 0);
                 }
             }
-            break;
-    }
+        }
+        else { // RECHTERKANT HARDWARE
+            uint8_t r_mods = mods & (MOD_BIT(KC_RCTL) | MOD_BIT(KC_RSFT) | MOD_BIT(KC_RALT) | MOD_BIT(KC_RGUI));
 
-    for (uint8_t i = 4; i < 8; i++) {
-        switch (mods & (1 << i)) {
-            case MOD_BIT(KC_RGUI): ASSIGN_RGB_ARR(led_colors[4], RGB_DEEP_VIOLET);    break;
-            case MOD_BIT(KC_RALT): ASSIGN_RGB_ARR(led_colors[5], RGB_CYBER_YELLOW_M); break;
-            case MOD_BIT(KC_RSFT): ASSIGN_RGB_ARR(led_colors[6], RGB_VIVID_CYAN);     break;
-            case MOD_BIT(KC_RCTL): ASSIGN_RGB_ARR(led_colors[7], RGB_CRIMSON_RED);    break;
+            // Chords op rechts
+            if ((r_mods & MOD_BIT(KC_RCTL)) && (r_mods & MOD_BIT(KC_RSFT))) {
+                assign_rgb_to_array(led_colors[0], 255, 128, 0); assign_rgb_to_array(led_colors[1], 255, 128, 0); assign_rgb_to_array(led_colors[2], 255, 128, 0);
+                assign_rgb_to_array(led_colors[3], 255, 0, 255); assign_rgb_to_array(led_colors[4], 255, 0, 255); assign_rgb_to_array(led_colors[5], 255, 0, 255);
+            }
+            else if ((r_mods & MOD_BIT(KC_RALT)) && (r_mods & MOD_BIT(KC_RGUI))) {
+                assign_rgb_to_array(led_colors[0], 0, 255, 255); assign_rgb_to_array(led_colors[1], 0, 255, 255); assign_rgb_to_array(led_colors[2], 0, 255, 255);
+                assign_rgb_to_array(led_colors[3], 0, 255, 0);   assign_rgb_to_array(led_colors[4], 0, 255, 0);   assign_rgb_to_array(led_colors[5], 0, 255, 0);
+            }
+            // Enkele Modifiers op rechts
+            else {
+                if (mods & MOD_BIT(KC_RGUI)) {
+                    assign_rgb_to_array(led_colors[3], 128, 0, 255); assign_rgb_to_array(led_colors[4], 128, 0, 255); assign_rgb_to_array(led_colors[5], 128, 0, 255); // Deep Violet
+                }
+                if (mods & MOD_BIT(KC_RALT)) {
+                    assign_rgb_to_array(led_colors[0], 255, 200, 0); assign_rgb_to_array(led_colors[1], 255, 200, 0); assign_rgb_to_array(led_colors[2], 255, 200, 0); // Cyber Yellow
+                }
+                if (mods & MOD_BIT(KC_RSFT)) {
+                    for(uint8_t i = 0; i < 6; i++) assign_rgb_to_array(led_colors[i], 0, 255, 255); // Cyan
+                }
+                if (mods & MOD_BIT(KC_RCTL)) {
+                    for(uint8_t i = 0; i < 6; i++) assign_rgb_to_array(led_colors[i], 200, 0, 0); // Crimson Red
+                }
+            }
         }
     }
 
-    for (uint8_t i = 0; i < 8; i++) {
-        rgb_matrix_set_color(i, led_colors[i][0], led_colors[i][1], led_colors[i][2]);
+    // Alleen data flashen naar de 6 underglow-leds als er een geldige status (layer of mod) actief is
+    if (render_underglow) {
+        for (uint8_t i = 0; i < 6; i++) {
+            rgb_matrix_set_color(i, led_colors[i][0], led_colors[i][1], led_colors[i][2]);
+        }
     }
 
     return false;
@@ -288,20 +207,16 @@ bool rgb_matrix_indicators_user(void) {
 #endif
 
 // ==========================================================================
-// 7. Native Achordion / Bilateral Combinations Core Logic (Guard Clauses)
+// 4. Native Achordion / Bilateral Combinations Core Logic (Onveranderd)
 // ==========================================================================
 bool hold_optional_hands_user(uint16_t keycode, keyrecord_t *record, uint8_t row, uint8_t col) {
-    if (keycode < QK_MOD_TAP || keycode > QK_MOD_TAP_MAX) {
-        return true;
-    }
+    if (keycode < QK_MOD_TAP || keycode > QK_MOD_TAP_MAX) return true;
 
 #if defined(SPLIT_KEYBOARD)
     uint8_t highest_active_hand = (record->event.key.row < (MATRIX_ROWS / 2));
     uint8_t targeted_hand       = (row < (MATRIX_ROWS / 2));
 
-    if (highest_active_hand != targeted_hand) {
-        return false;
-    }
+    if (highest_active_hand != targeted_hand) return false;
 #endif
 
     return true;

@@ -35,3 +35,4 @@ INTROSPECTION_FEATURES_ENABLE = no  # FIX: Stops automated checks for missing C 
 # Code Compilation & Optimizations
 # ==========================================
 LTO_ENABLE = yes               # Link-Time Optimization compresses final binary size
+CONSOLE_ENABLE = no
