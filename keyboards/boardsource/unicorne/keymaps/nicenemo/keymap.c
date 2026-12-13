@@ -5,7 +5,21 @@
 #include "layers_config.h"
 #include "colors_config.h"
 
+// Toets op de configuratielaag (laag 2); in keymap.json staat QK_USER_0
+#define RIPPLE_TOGG QK_USER_0
+
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+#ifdef RGB_MATRIX_ENABLE
+    if (keycode == RIPPLE_TOGG) {
+        if (record->event.pressed) {
+            // Het effect (niet een eigen vlag) is de schakelstand: QMK synct dat naar de andere helft
+            bool off = rgb_matrix_get_mode() == RGB_MATRIX_SOLID_COLOR;
+            rgb_matrix_enable_noeeprom();
+            rgb_matrix_mode_noeeprom(off ? RGB_MATRIX_MULTISPLASH : RGB_MATRIX_SOLID_COLOR);
+        }
+        return false;
+    }
+#endif
     return true;
 }
 
@@ -81,6 +95,12 @@ bool oled_task_user(void) {
 // ==========================================================================
 #ifdef RGB_MATRIX_ENABLE
 
+// Start zonder effect (per-key leds uit), ook als in EEPROM een ander effect is bewaard
+void keyboard_post_init_user(void) {
+    rgb_matrix_enable_noeeprom();
+    rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
+}
+
 static inline void assign_rgb_to_array(uint8_t target[3], uint8_t r, uint8_t g, uint8_t b) {
     target[0] = r;
     target[1] = g;
@@ -94,8 +114,12 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     mods |= get_oneshot_mods();
 #endif
 
-    // Geforceerde hardware-wissing van de per-key matrix om lekken tegen te gaan
-    rgb_matrix_set_color_all(0, 0, 0);
+    // SOLID_COLOR betekent "ripple uit": per-key leds donker
+    if (rgb_matrix_get_mode() == RGB_MATRIX_SOLID_COLOR) {
+        for (uint8_t i = led_min; i < led_max; i++) {
+            rgb_matrix_set_color(i, 0, 0, 0);
+        }
+    }
 
     // Lokale buffer voor uitsluitend de 6 underglow-leds van de actieve helft (standaard uit/zwart)
     uint8_t led_colors[6][3] = {{0, 0, 0}};
@@ -195,11 +219,13 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
         }
     }
 
-    // Alleen data flashen naar de 6 underglow-leds als er een geldige status (layer of mod) actief is
-    if (render_underglow) {
-        for (uint8_t i = 0; i < 6; i++) {
-            rgb_matrix_set_color(i, led_colors[i][0], led_colors[i][1], led_colors[i][2]);
-        }
+    // De 6 underglow-leds van deze helft: links LED 0-5, rechts LED 27-32. De per-key leds blijven van het effect.
+    uint8_t first = is_keyboard_left() ? 0 : 27;
+    for (uint8_t i = 0; i < 6; i++) {
+        uint8_t r = render_underglow ? led_colors[i][0] : 0;
+        uint8_t g = render_underglow ? led_colors[i][1] : 0;
+        uint8_t b = render_underglow ? led_colors[i][2] : 0;
+        RGB_MATRIX_INDICATOR_SET_COLOR(first + i, r, g, b);
     }
 
     return false;
