@@ -20,11 +20,15 @@ SPLIT_KEYBOARD = yes          # Hard requirement for split layouts like the Unic
 POINTING_DEVICE_ENABLE = no   # Disables background checks for joysticks/mouse drift
 ENCODER_ENABLE = no           # Change to 'yes' if you have physical rotary encoders
 OLED_ENABLE = yes             # Enables OLED screen support
+SRC += oled_display.c oled_symbol_bitmaps_dejavu.c oled_symbol_bitmaps_ofl.c
+AUDIO_ENABLE = no             # Disables the unused Unicorne startup tune
 
 # ==========================================
 # Lighting Frameworks
 # ==========================================
 RGB_MATRIX_ENABLE = yes       # Activates advanced underglow layer coloring
+CAPS_WORD_ENABLE = yes        # Enables the local Caps Word LED state
+RAW_ENABLE = yes              # Enables PC-controlled LEDs over Raw HID
 
 # ==========================================
 # Core QMK Introspection Fix
