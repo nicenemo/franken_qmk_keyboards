@@ -18,7 +18,7 @@ direct structural starting point and does not use NGRAM.
 - Dual OLED status displays with layer pictograms, key symbols, modifier
   status, and lock indicators.
 
-The [project homepage](https://nicenemo.github.io/franken_qmk_keyboards/)
+The [project homepage](https://hanskruse.eu/franken_qmk_keyboards/)
 provides an overview. The detailed
 [keymap guide](docs/wiki/Unicorne-Keymap.md) remains in this repository while
 the enabled GitHub Wiki awaits its first page.
