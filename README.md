@@ -2,6 +2,12 @@
 
 This is a template repository which allows for an external set of QMK keymaps to be defined and compiled. This is useful for users who want to maintain their own keymaps without having to fork the [main QMK repository](https://github.com/qmk/qmk_firmware). You must still fork the main QMK repository if writing firmware for a *new* keyboard.
 
+## Project documentation
+
+- [Franken Unicorne keymap guide](docs/wiki/Unicorne-Keymap.md) (wiki-style documentation; the GitHub Wiki is currently disabled)
+- [Changelog](CHANGELOG.md)
+- [OLED iconography design record](docs/adr/0001-unicorne-oled-iconography.md)
+
 ## Howto configure your build targets
 
 1. Run the normal `qmk setup` procedure if you haven't already done so -- see [QMK Docs](https://docs.qmk.fm/#/newbs) for details.
