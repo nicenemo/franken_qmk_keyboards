@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 
 // Color Defs: Baseline Layers
@@ -12,11 +13,7 @@
 #define RGB_NEON_PURPLE     119,   0, 255  // Layer 8  (FN-HIGH)
 #define RGB_HOT_PINK        255,   0, 127  // Layer 9  (MEDIA)
 #define RGB_MINT_ICE          0, 255, 127  // Layer 10 (MOUSE)
-#define RGB_SKY_BLUE          0, 127, 255  // Layer 11 (MEH-LOW)
-#define RGB_PALE_GOLD       255, 170,   0  // Layer 12 (MEH-HIGH)
-#define RGB_WILD_ORCHID     170,   0, 255  // Layer 13 (HYPR-LOW)
-#define RGB_PURE_WHITE      255, 255, 255  // Layer 14 (HYPR-HI)
-#define RGB_WARM_CORAL      255,  85,  85  // Layer 15 (SYSTEM)
+#define RGB_WARM_CORAL      255,  85,  85  // Layer 11 (SYSTEM)
 
 // Dedicated 8-Spectrum Color Definitions for Modifiers
 #define RGB_BLAZE_ORANGE    255,  60,   0  // Left Ctrl  (LED 0)
