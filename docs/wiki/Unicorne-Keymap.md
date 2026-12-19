@@ -1,16 +1,22 @@
 # Franken Unicorne keymap
 
-The Franken Unicorne is a 42-key QMK layout for the Boardsource Unicorne. It
-adapts the author's Franken Planck layout to a split 3x6+3 keyboard and draws
-additional ideas from the author's Franken Cornish-Zen configuration.
+The Franken Unicorne is a 42-key QMK layout by Hans Kruse for the Boardsource
+Unicorne. It adapts his Franken Planck layout to a split 3x6+3 keyboard and uses
+the NGRAM mapping from his Franken Cornish-Zen configuration.
 
 ## Layout lineage and credits
 
-The Franken Planck is the direct starting point for the Unicorne adaptation.
-It does **not** use NGRAM. NGRAM comes from the author's Franken Cornish-Zen
-configuration; it is a separate influence, not a feature inherited from the
-Planck layout. The Unicorne combines these sources rather than claiming a new,
-independent layout design.
+Hans Kruse authored the Franken Unicorne layout. The Franken Planck is its
+direct structural starting point, but it does **not** use NGRAM. The NGRAM
+mapping comes from Hans's Franken Cornish-Zen keymap. Most of that
+keymap/configuration carries forward his own Franken Planck layout. Separately,
+its NGRAM alpha preserves the spirit of Suraj N. Kurapati's (`sunaku`)
+[Glorious Engrammer alpha layout](https://sunaku.github.io/moergo-glove80-keyboard.html)
+for the MoErgo Glove80; only the symbol mappings were adapted across two layers
+to fit the 42-key board. Engrammer is a programmer-friendly variant of
+[Arno Klein's Engram](https://github.com/binarybottle/engram-2021). This is an
+inspiration and adaptation, not a direct keymap copy: Hans authored the
+resulting layout and configuration.
 
 The source projects document these earlier influences:
 
@@ -21,9 +27,8 @@ The source projects document these earlier influences:
 - [Jan Lunge's Planck NEO2 layout](https://blog.heaper.de/planck-neo2-config/):
   the NEO2 mapping adapted in Franken Planck.
 - The [Franken Cornish-Zen keymap](https://github.com/nicenemo/franken-cornish-zen/blob/master/config/corneish_zen.keymap)
-  identifies its source configuration as copyright 2023 Darryl deHaan. This
-  attribution is preserved here; it does not claim that Darryl authored the
-  entire Cornish-Zen keymap or originated every NGRAM idea.
+  is Hans Kruse's layout. Darryl deHaan designed the Corne-ish Zen hardware;
+  that hardware credit is separate from layout authorship.
 
 The [Franken Planck README](https://github.com/nicenemo/franken-planck/blob/main/README.md)
 records its sources and references. The related personal projects are
