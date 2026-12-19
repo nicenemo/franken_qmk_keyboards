@@ -3,10 +3,17 @@
 This repository is a personal QMK userspace for custom keyboard layouts. Its
 configured build target is the **Boardsource Unicorne**, keymap `nicenemo`.
 
-The Franken Unicorne adapts the author's Franken Planck layout to a split
-3x6+3 keyboard and takes selected ideas from the author's Franken Cornish-Zen
-configuration. The NGRAM base comes from Cornish-Zen; Franken Planck is the
-direct structural starting point and does not use NGRAM.
+Hans Kruse authored the Franken Unicorne keymap. It adapts his Franken Planck
+layout to a split 3x6+3 keyboard and uses the NGRAM mapping from his Franken
+Cornish-Zen configuration. Franken Planck does not use NGRAM. Most of the
+Cornish-Zen configuration carries forward Hans's Franken Planck; separately,
+its NGRAM alpha preserves the spirit of Suraj N. Kurapati's
+[Glorious Engrammer alpha layout](https://sunaku.github.io/moergo-glove80-keyboard.html)
+for the Glove80. Only the symbol mappings were adapted across two layers to fit
+the 42-key Unicorne. Engrammer is a programmer-friendly variant of
+[Arno Klein's Engram](https://github.com/binarybottle/engram-2021). This is
+inspiration, not a direct keymap copy. Darryl deHaan designed the Corne-ish Zen
+hardware; layout authorship is separate.
 
 ## The Unicorne keymap
 
